@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>마감지킴이 - 우리 반 공지·마감 알리미</title>
+    <meta name="description" content="고등학교 반 친구들이 학교 공지와 마감일을 놓치지 않도록 돕는 공지·마감 알리미" />
+    <meta property="og:title" content="마감지킴이 - 우리 반 공지·마감 알리미" />
+    <meta property="og:description" content="고등학교 반 친구들이 학교 공지와 마감일을 놓치지 않도록 돕는 공지·마감 알리미" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg-canvas:#F7F8FA;--bg-surface:#FFFFFF;--bg-muted:#F1F5F9;--bg-subtle:#E2E8F0;
+        --ink-primary:#0F172A;--ink-secondary:#475569;--ink-muted:#64748B;
+        --border-default:#E2E8F0;--border-strong:#CBD5E1;
+        --accent-blue:#2563EB;--accent-blue-hover:#1D4ED8;--accent-blue-soft:#EFF6FF;--accent-blue-border:#BFDBFE;
+        --danger:#DC2626;--danger-dark:#B91C1C;--danger-soft:rgba(254,242,242,.8);--danger-border:#FECACA;
+        --soon:#EA580C;--soon-dark:#C2410C;--soon-soft:rgba(255,247,237,.8);--soon-border:#FED7AA;
+        --emerald:#059669;--emerald-dark:#047857;--emerald-soft:#ECFDF5;--emerald-border:#A7F3D0;
+        --font-sans:"Plus Jakarta Sans","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+        --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+      }
+      *,*::before,*::after { box-sizing:border-box; }
+      html,body { margin:0;padding:0;background:var(--bg-canvas);color:var(--ink-primary);font-family:var(--font-sans);line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent; }
+      button,input,textarea { font-family:inherit; }
+      button { cursor:pointer;border:none;background:none;padding:0;color:inherit; }
+      button:focus-visible,input:focus-visible,textarea:focus-visible { outline:2px solid var(--accent-blue);outline-offset:2px; }
+      .mono-num { font-family:var(--font-mono);font-variant-numeric:tabular-nums; }
+      .hidden { display:none !important; }
+
+      .gate-wrap { min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:36px 16px; }
+      .gate-container { width:100%;max-width:780px;margin:0 auto; }
+      .gate-header { margin-bottom:24px; }
+      .gate-title { margin:0;font-size:clamp(1.85rem,4vw,2.35rem);font-weight:800;letter-spacing:-.025em;color:var(--ink-primary);text-wrap:balance; }
+      .gate-desc { margin:10px 0 0;font-size:15px;color:var(--ink-secondary);line-height:1.6; }
+      .alias-card { background:var(--bg-surface);border:1px solid var(--border-default);border-radius:16px;padding:16px 20px;margin-bottom:18px; }
+      .alias-row { display:flex;flex-direction:column;gap:12px; }
+      @media (min-width:640px) { .alias-row { flex-direction:row;align-items:center;justify-content:space-between; } }
+      .alias-label { display:block;font-size:14px;font-weight:700;color:var(--ink-primary); }
+      .alias-hint { margin:2px 0 0;font-size:12px;color:var(--ink-muted); }
+      .alias-input { width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--border-strong);border-radius:12px;font-size:14px;font-weight:600;color:var(--ink-primary);background:var(--bg-surface); }
+      @media (min-width:640px) { .alias-input { width:180px;flex-shrink:0; } }
+      .preset-row { display:flex;flex-wrap:wrap;gap:6px;margin-top:12px; }
+      .preset-btn { min-height:36px;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:600;background:var(--bg-muted);color:var(--ink-secondary);transition:background-color .15s,color .15s;white-space:nowrap; }
+      .preset-btn:hover { background:var(--bg-subtle);color:var(--ink-primary); }
+      .preset-btn.active { background:var(--ink-primary);color:#FFFFFF; }
+
+      .role-grid { display:grid;grid-template-columns:1fr;gap:14px; }
+      @media (min-width:640px) { .role-grid { grid-template-columns:repeat(3,1fr); } }
+      .role-card { text-align:left;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:16px;padding:20px;min-height:180px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .15s,box-shadow .15s,transform .12s; }
+      .role-card:hover { border-color:#94A3B8;box-shadow:0 2px 8px rgba(15,23,42,.05); }
+      .role-card:active { transform:scale(.99); }
+      .role-card.selected-leader { border-color:var(--ink-primary);box-shadow:0 0 0 1px var(--ink-primary); }
+      .role-card.selected-teacher { border-color:var(--emerald-dark);box-shadow:0 0 0 1px var(--emerald-dark); }
+      .role-icon { width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px; }
+      .role-icon.student { background:var(--accent-blue-soft);color:var(--accent-blue); }
+      .role-icon.leader { background:var(--bg-muted);color:var(--ink-primary); }
+      .role-icon.teacher { background:var(--emerald-soft);color:var(--emerald-dark); }
+      .role-name { margin:0;font-size:18px;font-weight:700;color:var(--ink-primary); }
+      .role-summary { margin:6px 0 0;font-size:13.5px;color:var(--ink-secondary);line-height:1.45; }
+      .role-cta { margin-top:20px;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600; }
+      .role-cta.student { color:var(--accent-blue); }
+      .role-cta.leader { color:var(--ink-primary); }
+      .role-cta.teacher { color:var(--emerald-dark); }
+
+      .pin-panel { margin-top:14px;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:16px;padding:20px; }
+      .pin-form-row { display:flex;flex-direction:column;gap:12px; }
+      @media (min-width:640px) { .pin-form-row { flex-direction:row;align-items:flex-end; } }
+      .pin-input-wrap { flex:1; }
+      .pin-input { width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--border-strong);border-radius:12px;font-size:16px;background:var(--bg-surface);color:var(--ink-primary); }
+      .btn-primary-dark,.btn-primary-emerald,.btn-primary-blue { min-height:46px;padding:10px 20px;border-radius:12px;font-size:14px;font-weight:600;color:#FFFFFF;white-space:nowrap;flex-shrink:0;transition:background-color .15s,transform .12s;display:inline-flex;align-items:center;justify-content:center;gap:6px; }
+      .btn-primary-dark { background:var(--ink-primary); }
+      .btn-primary-dark:hover { background:#1E293B; }
+      .btn-primary-emerald { background:var(--emerald-dark); }
+      .btn-primary-emerald:hover { background:#065F46; }
+      .btn-primary-blue { background:var(--accent-blue); }
+      .btn-primary-blue:hover { background:var(--accent-blue-hover); }
+      .btn-primary-dark:active,.btn-primary-emerald:active,.btn-primary-blue:active { transform:scale(.98); }
+      .form-error { margin:10px 0 0;font-size:13px;font-weight:600;color:var(--danger); }
+      .form-hint { margin:10px 0 0;font-size:12px;color:var(--ink-muted); }
+
+      .app-header { position:sticky;top:0;z-index:30;height:56px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border-default); }
+      .header-inner { max-width:1024px;height:100%;margin:0 auto;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:24px; }
+      @media (min-width:640px) { .header-inner { padding:0 24px; } }
+      .brand-title { font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--ink-primary);white-space:nowrap;flex-shrink:0; }
+      .desktop-nav { display:none;align-items:center;gap:22px; }
+      @media (min-width:768px) { .desktop-nav { display:flex; } }
+      .nav-link { font-size:14px;font-weight:500;color:var(--ink-secondary);white-space:nowrap;flex-shrink:0;min-height:40px;display:inline-flex;align-items:center;transition:color .15s; }
+      .nav-link:hover { color:var(--ink-primary); }
+      .nav-link.active { color:var(--ink-primary);font-weight:700;text-decoration:underline;text-underline-offset:5px; }
+      .header-cta { min-height:40px;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600;color:#FFFFFF;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s,transform .12s; }
+      .header-cta.blue { background:var(--accent-blue); }
+      .header-cta.blue:hover { background:var(--accent-blue-hover); }
+      .header-cta.dark { background:var(--ink-primary); }
+      .header-cta.dark:hover { background:#1E293B; }
+      .header-cta:active { transform:scale(.98); }
+
+      .app-main { width:100%;max-width:1024px;margin:0 auto;padding:20px 16px 36px;display:flex;flex-direction:column;gap:20px; }
+      @media (min-width:640px) { .app-main { padding:28px 24px 48px; } }
+
+      .banner { border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:14px; }
+      @media (min-width:640px) { .banner { flex-direction:row;align-items:center;justify-content:space-between; } }
+      .banner.urgent { background:var(--danger);color:#FFFFFF; }
+      .banner.calm { background:var(--bg-surface);border:1px solid var(--border-default);color:var(--ink-primary); }
+      .banner-left { display:flex;align-items:flex-start;gap:14px;min-width:0; }
+      .banner-icon { width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+      .banner.urgent .banner-icon { background:rgba(255,255,255,.16);color:#FFFFFF; }
+      .banner.calm .banner-icon { background:var(--bg-muted);color:var(--ink-secondary); }
+      .banner-headline-row { display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px; }
+      .banner-title { margin:0;font-size:clamp(1.25rem,2.5vw,1.5rem);font-weight:800;letter-spacing:-.02em; }
+      .banner-sub-stat { font-size:13.5px;font-weight:700;color:#FEE2E2; }
+      .banner-desc { margin:4px 0 0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+      .banner.urgent .banner-desc { color:#FEF2F2; }
+      .banner.calm .banner-desc { color:var(--ink-secondary); }
+      .banner-btn { min-height:44px;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0;transition:background-color .15s,transform .12s; }
+      .banner.urgent .banner-btn { background:#FFFFFF;color:var(--danger); }
+      .banner.urgent .banner-btn:hover { background:#FEF2F2; }
+      .banner.calm .banner-btn { background:var(--ink-primary);color:#FFFFFF; }
+      .banner.calm .banner-btn:hover { background:#1E293B; }
+      .banner-status-pill { min-height:44px;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap; }
+      .banner.urgent .banner-status-pill { background:rgba(255,255,255,.16);color:#FFFFFF; }
+      .banner.calm .banner-status-pill { background:var(--bg-muted);color:var(--ink-secondary); }
+
+      .toolbar { display:flex;flex-direction:column;gap:12px; }
+      .toolbar-top { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px; }
+      .toolbar-info { display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px;color:var(--ink-secondary); }
+      .toolbar-role { font-weight:700;color:var(--ink-primary); }
+      .toolbar-actions { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+      .tool-btn { min-height:40px;padding:6px 12px;border-radius:12px;font-size:12.5px;font-weight:600;color:var(--ink-secondary);background:var(--bg-surface);border:1px solid var(--border-default);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background-color .15s,color .15s; }
+      .tool-btn:hover { background:var(--bg-muted);color:var(--ink-primary); }
+      .tool-btn.ghost { background:transparent;border-color:transparent; }
+      .tool-btn.ghost:hover { background:var(--bg-subtle); }
+      .stepper-box { display:inline-flex;align-items:center;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:12px;overflow:hidden; }
+      .stepper-label { padding:0 6px 0 12px;font-size:12px;font-weight:600;color:var(--ink-secondary);white-space:nowrap; }
+      .stepper-btn { min-height:40px;min-width:36px;font-size:15px;font-weight:700;color:var(--ink-primary);display:inline-flex;align-items:center;justify-content:center; }
+      .stepper-btn:hover { background:var(--bg-muted); }
+      .stepper-val { padding:0 4px;font-size:12.5px;font-weight:700;color:var(--ink-primary);white-space:nowrap; }
+      .mobile-tabs { display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:rgba(226,232,240,.75);border-radius:12px; }
+      @media (min-width:768px) { .mobile-tabs,.mobile-only-btn { display:none !important; } }
+      .mobile-tab-btn { min-height:44px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--ink-secondary);white-space:nowrap;transition:background-color .15s,color .15s; }
+      .mobile-tab-btn.active { background:var(--bg-surface);color:var(--ink-primary);box-shadow:0 1px 2px rgba(15,23,42,.08); }
+
+      .cards-grid { display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch; }
+      @media (min-width:768px) { .cards-grid { grid-template-columns:repeat(2,1fr); } }
+      .notice-card { border-radius:16px;border:1px solid var(--border-default);background:var(--bg-surface);padding:20px;display:flex;flex-direction:column;justify-content:space-between;transition:background-color .15s,border-color .15s; }
+      .notice-card.critical { background:var(--danger-soft);border-color:var(--danger-border); }
+      .notice-card.soon { background:var(--soon-soft);border-color:var(--soon-border); }
+      .notice-card.completed { background:var(--bg-muted);border-color:var(--border-default);color:var(--ink-muted); }
+      .card-top-meta { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px; }
+      .kicker-line { display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;font-size:12px; }
+      .kicker-sep { color:#CBD5E1; }
+      .kicker-cat { font-weight:600;color:var(--ink-secondary); }
+      .notice-card.completed .kicker-cat { color:var(--ink-muted);font-weight:500; }
+      .kicker-urgency { font-weight:700;color:var(--ink-secondary); }
+      .kicker-urgency.critical { color:var(--danger); }
+      .kicker-urgency.soon { color:var(--soon); }
+      .kicker-urgency.pending { color:var(--accent-blue-hover); }
+      .kicker-urgency.confirmed { color:var(--emerald-dark); }
+      .notice-card.completed .kicker-urgency.muted { color:var(--ink-muted);font-weight:600; }
+      .kicker-author { font-weight:500;color:var(--ink-secondary); }
+      .kicker-sample { font-weight:500;color:var(--ink-muted); }
+      .icon-delete-btn { min-height:44px;min-width:44px;margin:-8px -8px -8px 0;border-radius:12px;color:#94A3B8;display:inline-flex;align-items:center;justify-content:center;transition:color .15s,background-color .15s; }
+      .icon-delete-btn:hover { color:var(--danger);background:#FEF2F2; }
+
+      .summary-stack { display:flex;flex-direction:column;gap:10px; }
+      .field-kicker { display:block;font-size:11px;font-weight:600;color:var(--ink-muted);margin-bottom:2px; }
+      .card-title { margin:0;font-size:19px;font-weight:700;line-height:1.35;letter-spacing:-.015em;color:var(--ink-primary); }
+      .notice-card.completed .card-title { color:var(--ink-muted);text-decoration:line-through; }
+      .summary-two-col { display:grid;grid-template-columns:1fr;gap:10px;padding-top:4px; }
+      @media (min-width:520px) { .summary-two-col { grid-template-columns:1fr 1fr; } }
+      .card-deadline { margin:0;font-size:15.5px;font-weight:700;color:var(--ink-primary); }
+      .notice-card.critical .card-deadline { color:var(--danger-dark); }
+      .notice-card.soon .card-deadline { color:var(--soon-dark); }
+      .notice-card.completed .card-deadline { color:var(--ink-muted); }
+      .card-dest { margin:0;font-size:15.5px;font-weight:600;color:#1E293B;line-height:1.35; }
+      .notice-card.completed .card-dest { color:var(--ink-muted); }
+
+      .card-divider-block { margin-top:12px;padding-top:12px;border-top:1px solid rgba(203,213,225,.7); }
+      .my-status-row { display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px; }
+      .collapse-btn { width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;color:var(--ink-secondary); }
+      .collapse-btn:hover { color:var(--ink-primary); }
+      .desc-body { margin:0 0 6px;font-size:13.5px;color:var(--ink-secondary);line-height:1.6;white-space:pre-line; }
+
+      .progress-track { position:relative;width:100%;height:8px;border-radius:999px;background:rgba(203,213,225,.75);overflow:hidden; }
+      .progress-fill { position:absolute;inset:0 auto 0 0;width:100%;border-radius:999px;transform-origin:left center;transition:transform .2s cubic-bezier(.16,1,.3,1); }
+      .step-list { list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:4px; }
+      .step-btn { width:100%;min-height:44px;padding:6px 10px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;transition:background-color .12s; }
+      .step-btn:hover { background:rgba(15,23,42,.04); }
+      .step-left { display:flex;align-items:center;gap:10px;min-width:0; }
+      .step-box { width:20px;height:20px;border-radius:6px;border:1px solid var(--border-strong);background:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:transparent; }
+      .step-box.checked { background:var(--accent-blue);border-color:var(--accent-blue);color:#FFFFFF; }
+      .step-title { font-size:13.5px;font-weight:500;color:var(--ink-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+      .step-title.checked { color:var(--ink-muted);text-decoration:line-through; }
+      .step-date { font-size:12px;color:var(--ink-muted);flex-shrink:0; }
+
+      .teacher-box { margin-top:12px;padding-top:12px;border-top:1px solid rgba(203,213,225,.7);display:flex;flex-direction:column;gap:10px; }
+      .pending-box { background:var(--accent-blue-soft);border:1px solid var(--accent-blue-border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px; }
+      .pending-header { display:flex;align-items:center;justify-content:space-between;gap:8px; }
+      .confirm-all-btn { min-height:36px;padding:4px 10px;border-radius:8px;background:var(--accent-blue);color:#FFFFFF;font-size:12px;font-weight:600;white-space:nowrap; }
+      .confirm-all-btn:hover { background:var(--accent-blue-hover); }
+      .pending-chips { display:flex;flex-wrap:wrap;gap:6px; }
+      .confirm-student-btn { min-height:40px;padding:4px 10px 4px 12px;border-radius:10px;background:#FFFFFF;border:1px solid var(--accent-blue-border);font-size:12.5px;font-weight:600;color:var(--ink-primary);display:inline-flex;align-items:center;gap:6px; }
+      .confirm-student-btn:hover { border-color:var(--emerald);background:var(--emerald-soft); }
+      .unsubmitted-box { background:rgba(255,255,255,.85);border:1px solid var(--border-default);border-radius:12px;padding:12px; }
+      .roster-grid { display:grid;grid-template-columns:repeat(5,1fr);gap:6px; }
+      @media (min-width:520px) { .roster-grid { grid-template-columns:repeat(6,1fr); } }
+      .roster-btn { min-height:44px;padding:4px;border-radius:10px;font-size:12px;font-weight:700;background:#FFFFFF;border:1px solid var(--border-strong);color:var(--ink-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+      .roster-btn.pending { background:var(--accent-blue);border-color:var(--accent-blue);color:#FFFFFF; }
+      .roster-btn.confirmed { background:var(--emerald);border-color:var(--emerald);color:#FFFFFF; }
+
+      .card-action-wrap { margin-top:16px; }
+      .card-action-btn { width:100%;min-height:48px;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .15s,transform .12s; }
+      .card-action-btn.dark { background:var(--ink-primary);color:#FFFFFF; }
+      .card-action-btn.dark:hover { background:#1E293B; }
+      .card-action-btn.critical { background:var(--danger);color:#FFFFFF; }
+      .card-action-btn.critical:hover { background:var(--danger-dark); }
+      .card-action-btn.soon { background:var(--soon);color:#FFFFFF; }
+      .card-action-btn.soon:hover { background:var(--soon-dark); }
+      .card-action-btn.pending { background:var(--bg-subtle);color:#334155; }
+      .card-action-btn.pending:hover { background:#CBD5E1; }
+      .card-action-btn.confirmed { background:#D1FAE5;color:#065F46;cursor:default; }
+      .card-action-btn:not(:disabled):active { transform:scale(.985); }
+
+      .empty-card { background:var(--bg-surface);border:1px solid var(--border-default);border-radius:16px;padding:40px 24px;text-align:center; }
+      .app-footer { padding:16px 0 24px;text-align:center;font-size:12px;color:var(--ink-muted);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px; }
+
+      .modal-backdrop { position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center; }
+      @media (min-width:640px) { .modal-backdrop { align-items:center;padding:16px; } }
+      .modal-backdrop.centered { align-items:center;padding:16px; }
+      .sheet-panel { width:100%;max-height:92vh;background:var(--bg-surface);border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(15,23,42,.2); }
+      @media (min-width:640px) { .sheet-panel { max-width:512px;border-radius:18px; } }
+      .dialog-panel { width:100%;max-width:400px;background:var(--bg-surface);border-radius:18px;padding:20px 22px;box-shadow:0 20px 40px rgba(15,23,42,.2); }
+      .sheet-handle { padding:12px 0 4px;display:flex;justify-content:center; }
+      @media (min-width:640px) { .sheet-handle { display:none; } }
+      .sheet-handle-bar { width:40px;height:6px;border-radius:999px;background:var(--border-strong); }
+      .sheet-header { padding:14px 20px;border-bottom:1px solid var(--border-default);display:flex;align-items:center;justify-content:space-between; }
+      .sheet-body { padding:16px 20px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:16px; }
+      .field-label { display:block;font-size:13.5px;font-weight:700;color:var(--ink-primary);margin-bottom:6px; }
+      .text-input,.textarea-input { width:100%;padding:10px 14px;border:1px solid var(--border-strong);border-radius:12px;font-size:15px;color:var(--ink-primary);background:var(--bg-surface); }
+      .text-input { min-height:46px; }
+      .chip-group { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px; }
+      .chip-btn { min-height:40px;padding:6px 12px;border-radius:10px;font-size:12.5px;font-weight:600;background:var(--bg-muted);color:var(--ink-secondary);white-space:nowrap; }
+      .chip-btn:hover { background:var(--bg-subtle);color:var(--ink-primary); }
+      .chip-btn.active { background:var(--ink-primary);color:#FFFFFF; }
+      .chip-btn.blue-active { background:var(--accent-blue-soft);color:var(--accent-blue-hover);border:1px solid var(--accent-blue-border); }
+      .seg-control { display:grid;gap:4px;padding:4px;background:var(--bg-muted);border-radius:12px; }
+      .seg-2 { grid-template-columns:repeat(2,1fr); }
+      .seg-4 { grid-template-columns:repeat(4,1fr); }
+      .seg-btn { min-height:44px;padding:6px 8px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-secondary);white-space:nowrap; }
+      .seg-btn.active { background:var(--bg-surface);color:var(--ink-primary);box-shadow:0 1px 2px rgba(15,23,42,.08); }
+      .steps-toggle-btn { width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--border-default);background:#F8FAFC;font-size:13.5px;font-weight:600;color:var(--ink-secondary);display:flex;align-items:center;justify-content:space-between; }
+      .steps-toggle-btn.active { background:var(--accent-blue-soft);border-color:var(--accent-blue-border);color:var(--accent-blue-hover); }
+      .steps-preview { margin-top:10px;padding:12px;border-radius:12px;background:#F8FAFC;border:1px solid var(--border-default);display:flex;flex-direction:column;gap:8px; }
+      .step-edit-row { display:flex;align-items:center;gap:8px; }
+      .step-edit-input { flex:1;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-default);font-size:13px;color:var(--ink-primary);background:#FFFFFF; }
+      .close-icon-btn { min-height:44px;min-width:44px;margin-right:-8px;border-radius:12px;color:var(--ink-muted);display:inline-flex;align-items:center;justify-content:center; }
+      .close-icon-btn:hover { background:var(--bg-muted);color:var(--ink-primary); }
+      .alert-error { padding:10px 14px;border-radius:12px;background:#FEF2F2;border:1px solid var(--danger-border);font-size:13px;font-weight:600;color:var(--danger-dark); }
+      .alert-success { padding:10px 14px;border-radius:12px;background:var(--emerald-soft);border:1px solid var(--emerald-border);font-size:12.5px;font-weight:600;color:var(--emerald-dark);display:flex;align-items:center;gap:8px; }
+      @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition-duration:.01ms !important;animation-duration:.01ms !important; } }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      (() => {
+        'use strict';
+
+        const KEYS = {
+          NOTICES: 'magamjikimi_notices_v2',
+          ROLE: 'magamjikimi_role_v1',
+          ALIAS: 'magamjikimi_student_alias_v1',
+          NOTIFIED_DATE: 'magamjikimi_notified_date_v1',
+          LEADER_PIN: 'magamjikimi_leader_pin_v1',
+          TEACHER_PIN: 'magamjikimi_teacher_pin_v1',
+          CLASS_SIZE: 'magamjikimi_class_size_v1'
+        };
+        const DEFAULTS = { LEADER_PIN: '1234', TEACHER_PIN: '0000', CLASS_SIZE: 30, ALIAS: '3번' };
+        const CATEGORIES = ['수행평가', '제출물', '신청', '기타'];
+        const DEST_PRESETS = ['교무실', '구글 클래스룸', '담임선생님', '학습부장'];
+        const ALIAS_PRESETS = ['1번', '2번', '3번', '7번', '15번', '파란구름'];
+        const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+        const memoryStore = {};
+        const safeGetItem = (k) => {
+          try { return window.localStorage.getItem(k); }
+          catch { return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null; }
+        };
+        const safeSetItem = (k, v) => {
+          memoryStore[k] = v;
+          try { window.localStorage.setItem(k, v); } catch {}
+        };
+        const safeRemoveItem = (k) => {
+          delete memoryStore[k];
+          try { window.localStorage.removeItem(k); } catch {}
+        };
+
+        const esc = (s) => String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+        const toLocalISODate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const parseLocalISODate = (iso) => {
+          const [y, m, d] = String(iso || '').split('-').map(Number);
+          return new Date(y || 2026, (m || 1) - 1, d || 1);
+        };
+        const getTodayISO = () => toLocalISODate(new Date());
+        const addDaysISO = (days, baseISO) => {
+          const b = baseISO ? parseLocalISODate(baseISO) : new Date();
+          return toLocalISODate(new Date(b.getFullYear(), b.getMonth(), b.getDate() + days));
+        };
+        const getDaysRemaining = (iso) => Math.round((parseLocalISODate(iso) - parseLocalISODate(getTodayISO())) / 86400000);
+        const formatKoreanDate = (iso) => {
+          const d = parseLocalISODate(iso);
+          return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS_KO[d.getDay()]})`;
+        };
+        const formatShortDate = (iso) => {
+          const d = parseLocalISODate(iso);
+          return `${d.getMonth() + 1}/${d.getDate()}`;
+        };
+        const getDDayLabel = (n) => (n < 0 ? `마감 지남 (${Math.abs(n)}일)` : n === 0 ? '오늘 마감 · D-Day' : n === 1 ? '내일 마감 · D-1' : `D-${n}`);
+        const getNextFridayISO = () => {
+          let diff = 5 - new Date().getDay();
+          if (diff <= 0) diff += 7;
+          return addDaysISO(diff);
+        };
+
+        function generateThreeSteps(deadlineISO) {
+          const todayISO = getTodayISO();
+          const totalDays = Math.max(0, getDaysRemaining(deadlineISO));
+          let s1 = 0, s2 = 0;
+          if (totalDays >= 3) {
+            s1 = Math.max(1, Math.round(totalDays / 3));
+            s2 = Math.max(s1 + 1, Math.round((totalDays * 2) / 3));
+            if (s2 >= totalDays) s2 = totalDays - 1;
+            if (s1 >= s2) s1 = Math.max(1, s2 - 1);
+          } else if (totalDays === 2) { s2 = 1; }
+          const uid = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          return [
+            { id: `step-1-${uid}`, title: '1단계 · 주제 정하기 및 자료 모으기', dueDate: addDaysISO(s1, todayISO), completed: false },
+            { id: `step-2-${uid}`, title: '2단계 · 초안 작성 및 중간 점검', dueDate: addDaysISO(s2, todayISO), completed: false },
+            { id: `step-3-${uid}`, title: '3단계 · 최종 수정 및 제출하기', dueDate: deadlineISO, completed: false }
+          ];
+        }
+
+        function buildVirtualStatuses(confirmedNums, pendingNums) {
+          const map = {};
+          confirmedNums.forEach((n) => { map[`${n}번`] = 'confirmed'; });
+          pendingNums.forEach((n) => { map[`${n}번`] = 'pending_teacher'; });
+          return map;
+        }
+
+        function createSampleNotices() {
+          const tomorrow = addDaysISO(1), threeDays = addDaysISO(3), nineDays = addDaysISO(9), today = getTodayISO();
+          return [
+            {
+              id: 'sample-korean-essay',
+              title: '[국어] 비문학 독서 감상문 제출',
+              deadline: tomorrow,
+              destination: '국어과 교무실 앞 제출 바구니',
+              category: '제출물',
+              description: '수업 시간에 배부한 B4 양식 앞뒤 1장 분량으로 자필 작성해 점심시간 전까지 제출해 주세요. 맨 위 칸에 번호를 빠뜨리지 마세요.',
+              completed: false,
+              isSample: true,
+              authorRole: '선생님',
+              studentStatuses: buildVirtualStatuses([1,2,4,5,6,7,8,9,10,12,13,14,15,16,17,19,20,21,22,23,25,26,27,28], [29,30]),
+              createdAt: today
+            },
+            {
+              id: 'sample-english-speaking',
+              title: '[영어] 말하기 수행평가 대본 등록',
+              deadline: threeDays,
+              destination: '구글 클래스룸 과제함',
+              category: '수행평가',
+              description: '발표 분량은 1분 30초~2분 내외이며 한글 또는 PDF 파일로 업로드해야 합니다. 발표 순서는 대본 마감 다음 날 수업 시간에 뽑기로 정합니다.',
+              completed: false,
+              isSample: true,
+              authorRole: '학습부장',
+              studentStatuses: buildVirtualStatuses([1,2,4,5,6,7,8,9,10,12,13,14,15,16,17,18,19,20], [11,22,29]),
+              createdAt: today
+            },
+            {
+              id: 'sample-social-project',
+              title: '[통합사회] 우리 동네 탐구 보고서',
+              deadline: nineDays,
+              destination: '사회 선생님 이메일 제출',
+              category: '수행평가',
+              description: '우리 지역 교통·환경·복지 주제 중 하나를 골라 직접 찍은 현장 사진 2장 이상을 포함한 탐구 보고서(3~4쪽)를 제출합니다. 기간이 길어 3단계로 나눴습니다.',
+              steps: generateThreeSteps(nineDays),
+              completed: false,
+              isSample: true,
+              authorRole: '선생님',
+              studentStatuses: buildVirtualStatuses([1,2,4,5,6,7], [12,25]),
+              createdAt: today
+            }
+          ];
+        }
+
+        function loadNotices() {
+          const raw = safeGetItem(KEYS.NOTICES);
+          if (raw === null) {
+            const samples = createSampleNotices();
+            safeSetItem(KEYS.NOTICES, JSON.stringify(samples));
+            return samples;
+          }
+          try { const p = JSON.parse(raw); return Array.isArray(p) ? p : []; }
+          catch { return createSampleNotices(); }
+        }
+        const saveNotices = (list) => safeSetItem(KEYS.NOTICES, JSON.stringify(list));
+        const loadRole = () => { const r = safeGetItem(KEYS.ROLE); return (r === 'student' || r === 'leader' || r === 'teacher') ? r : null; };
+        const saveRole = (r) => (r ? safeSetItem(KEYS.ROLE, r) : safeRemoveItem(KEYS.ROLE));
+        const loadAlias = () => safeGetItem(KEYS.ALIAS) || DEFAULTS.ALIAS;
+        const saveAlias = (a) => safeSetItem(KEYS.ALIAS, a);
+        const loadLeaderPin = () => safeGetItem(KEYS.LEADER_PIN) || DEFAULTS.LEADER_PIN;
+        const loadTeacherPin = () => safeGetItem(KEYS.TEACHER_PIN) || DEFAULTS.TEACHER_PIN;
+        const loadClassSize = () => { const n = Number(safeGetItem(KEYS.CLASS_SIZE)); return Number.isInteger(n) && n >= 5 && n <= 45 ? n : DEFAULTS.CLASS_SIZE; };
+
+        const getNotificationStatus = () => (typeof window === 'undefined' || !('Notification' in window)) ? 'unsupported' : window.Notification.permission;
+        function notifyTomorrowDeadlines(force) {
+          if (getNotificationStatus() !== 'granted') return;
+          const todayISO = getTodayISO();
+          if (!force && safeGetItem(KEYS.NOTIFIED_DATE) === todayISO) return;
+          const active = state.notices.filter((n) => {
+            if (state.role === 'teacher') return !n.completed;
+            const st = (n.studentStatuses && n.studentStatuses[state.alias]) || 'unsubmitted';
+            return !n.completed && st === 'unsubmitted';
+          });
+          const tomorrowList = active.filter((n) => getDaysRemaining(n.deadline) === 1);
+          const todayList = active.filter((n) => getDaysRemaining(n.deadline) === 0);
+          if (!tomorrowList.length && !todayList.length) return;
+          const parts = [];
+          if (todayList.length) parts.push(`오늘 마감 ${todayList.length}건 (${todayList.map((n) => n.title).join(', ')})`);
+          if (tomorrowList.length) parts.push(`내일 마감 ${tomorrowList.length}건 (${tomorrowList.map((n) => n.title).join(', ')})`);
+          try {
+            new window.Notification('마감지킴이 마감 알림', { body: parts.join(' / '), tag: `magamjikimi-daily-${todayISO}` });
+            safeSetItem(KEYS.NOTIFIED_DATE, todayISO);
+          } catch {}
+        }
+
+        const svg = (w, sw, body) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+        const ICONS = {
+          book: svg(20, 2, '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
+          edit: svg(20, 2, '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/>'),
+          cap: svg(20, 2, '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'),
+          arrow: svg(16, 2, '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
+          lock: svg(14, 2, '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+          plus: svg(16, 2.2, '<path d="M5 12h14"/><path d="M12 5v14"/>'),
+          alert: svg(22, 2, '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
+          checkCircle: svg(22, 2, '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>'),
+          bell: svg(16, 2, '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
+          bellRing: svg(16, 2, '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/>'),
+          key: svg(14, 2, '<path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>'),
+          userCheck: svg(14, 2, '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>'),
+          trash: svg(16, 2, '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>'),
+          chevDown: svg(16, 2, '<path d="m6 9 6 6 6-6"/>'),
+          chevUp: svg(16, 2, '<path d="m18 15-6-6-6 6"/>'),
+          layers: svg(14, 2, '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>'),
+          check: svg(16, 2.3, '<polyline points="20 6 9 17 4 12"/>'),
+          checkDouble: svg(16, 2, '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>'),
+          users: svg(14, 2, '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+          clock: svg(14, 2, '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'),
+          x: svg(20, 2, '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+          rotate: svg(16, 2, '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>')
+        };
+
+        const state = {
+          role: loadRole(),
+          alias: loadAlias(),
+          notices: loadNotices(),
+          classSize: loadClassSize(),
+          filterTab: 'all',
+          expandedDesc: {},
+          expandedRoster: {},
+          gatePendingRole: null,
+          gatePinError: '',
+          isAddOpen: false,
+          addForm: { title: '', deadline: addDaysISO(1), destination: '', category: '수행평가', useSteps: false, steps: [], showDesc: false, description: '', error: '' },
+          isAliasModalOpen: false,
+          aliasDraft: '',
+          showSwitchPinModal: false,
+          switchTargetRole: 'leader',
+          switchPinError: '',
+          isPinChangeOpen: false,
+          pinChangeTarget: 'leader',
+          pinChangeError: '',
+          pinChangeSuccess: ''
+        };
+
+        const isDoneForViewer = (n) => state.role === 'teacher' ? Boolean(n.completed) : (Boolean(n.completed) || ((n.studentStatuses && n.studentStatuses[state.alias]) || 'unsubmitted') !== 'unsubmitted');
+        const getSortedNotices = () => [...state.notices].sort((a, b) => {
+          const da = isDoneForViewer(a), db = isDoneForViewer(b);
+          if (da !== db) return da ? 1 : -1;
+          const diff = getDaysRemaining(a.deadline) - getDaysRemaining(b.deadline);
+          return diff !== 0 ? diff : a.title.localeCompare(b.title, 'ko');
+        });
+        const getFilteredNotices = () => {
+          const s = getSortedNotices();
+          return state.filterTab === 'active' ? s.filter((n) => !isDoneForViewer(n)) : state.filterTab === 'completed' ? s.filter((n) => isDoneForViewer(n)) : s;
+        };
+
+        function renderRoleGate() {
+          const isLD = loadLeaderPin() === DEFAULTS.LEADER_PIN, isTD = loadTeacherPin() === DEFAULTS.TEACHER_PIN;
+          const p = state.gatePendingRole;
+          let pinHtml = '';
+          if (p) {
+            const isT = p === 'teacher';
+            const ph = isT ? (isTD ? '비밀번호 입력 (초기: 0000)' : '선생님 비밀번호 입력') : (isLD ? '비밀번호 입력 (초기: 1234)' : '학습부장 비밀번호 입력');
+            const hint = state.gatePinError
+              ? `<p class="form-error" role="alert">${esc(state.gatePinError)}</p>`
+              : `<p class="form-hint">${isT ? (isTD ? '초기 비밀번호는 <span class="mono-num" style="font-weight:700;color:#334155">0000</span>이며 입장 후 변경할 수 있습니다.' : '변경된 선생님 비밀번호를 입력해 주세요.') : (isLD ? '초기 비밀번호는 <span class="mono-num" style="font-weight:700;color:#334155">1234</span>이며 입장 후 변경할 수 있습니다.' : '변경된 학습부장 비밀번호를 입력해 주세요.')}</p>`;
+            pinHtml = `<form id="gate-pin-form" class="pin-panel"><div class="pin-form-row"><div class="pin-input-wrap"><label for="gate-pin-input" class="field-label">${isT ? '선생님 비밀번호' : '학습부장 비밀번호'}</label><input id="gate-pin-input" type="password" inputmode="numeric" maxlength="8" class="pin-input mono-num" placeholder="${esc(ph)}" /></div><button type="submit" class="${isT ? 'btn-primary-emerald' : 'btn-primary-dark'}">${isT ? '선생님으로 시작' : '학습부장으로 시작'}</button></div>${hint}</form>`;
+          }
+          return `<div class="gate-wrap"><div class="gate-container">
+            <div class="gate-header"><h1 class="gate-title">마감지킴이</h1><p class="gate-desc">단체 메신저에 묻히는 학교 공지와 수행평가 마감일만 모아서 보여드립니다. 실명·학번 대신 번호나 별명으로 바로 시작하세요.</p></div>
+            <div class="alias-card"><div class="alias-row"><div><label for="gate-alias-input" class="alias-label">내 번호 또는 별명 (학생·학습부장용)</label><p class="alias-hint">이름 대신 번호(예: 3번)나 별명을 쓰면 선생님 화면에서 내 제출 상태를 확인할 수 있어요.</p></div><input id="gate-alias-input" type="text" maxlength="12" class="alias-input" value="${esc(state.alias)}" placeholder="예: 3번 또는 별명" /></div><div class="preset-row">${ALIAS_PRESETS.map((a) => `<button type="button" class="preset-btn${state.alias === a ? ' active' : ''}" data-action="gate-preset" data-value="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
+            <div class="role-grid">
+              <button type="button" class="role-card" data-action="enter-student"><div><div class="role-icon student">${ICONS.book}</div><h2 class="role-name">학생</h2><p class="role-summary">보기만 가능 · 본인 제출 상태 확인, 제출 완료 표시</p></div><div class="role-cta student"><span>${esc(state.alias.trim() || DEFAULTS.ALIAS)}으로 들어가기</span>${ICONS.arrow}</div></button>
+              <button type="button" class="role-card${p === 'leader' ? ' selected-leader' : ''}" data-action="select-auth-role" data-role="leader"><div><div class="role-icon leader">${ICONS.edit}</div><h2 class="role-name">학습부장</h2><p class="role-summary">공지 입력 가능 · 본인 제출 상태만 표시, 비밀번호 변경</p></div><div class="role-cta leader"><span style="display:inline-flex;align-items:center;gap:6px">${ICONS.lock} 비밀번호로 입장</span>${ICONS.arrow}</div></button>
+              <button type="button" class="role-card${p === 'teacher' ? ' selected-teacher' : ''}" data-action="select-auth-role" data-role="teacher"><div><div class="role-icon teacher">${ICONS.cap}</div><h2 class="role-name">선생님</h2><p class="role-summary">제출·미제출 인원 및 미제출 목록 확인, 최종 확인 완료 처리</p></div><div class="role-cta teacher"><span style="display:inline-flex;align-items:center;gap:6px">${ICONS.lock} 비밀번호로 입장</span>${ICONS.arrow}</div></button>
+            </div>${pinHtml}</div></div>`;
+        }
+
+        function renderBanner() {
+          const active = state.notices.filter((n) => !isDoneForViewer(n));
+          const tmList = active.filter((n) => getDaysRemaining(n.deadline) === 1);
+          const tdList = active.filter((n) => getDaysRemaining(n.deadline) === 0);
+          const odList = active.filter((n) => getDaysRemaining(n.deadline) < 0);
+          const hasUrgent = tmList.length > 0 || tdList.length > 0 || odList.length > 0;
+          const summary = tdList.concat(tmList).slice(0, 2).map((n) => n.title).join(', ');
+          const ns = getNotificationStatus();
+          const notifHtml = ns === 'default'
+            ? `<button type="button" class="banner-btn" data-action="enable-notifications">${ICONS.bell}<span>마감 전날 알림 받기</span></button>`
+            : ns === 'granted' ? `<div class="banner-status-pill">${ICONS.bellRing}<span>전날 알림 켜짐</span></div>`
+            : ns === 'denied' ? '<div class="banner-status-pill">브라우저 알림이 차단되어 있습니다</div>' : '';
+          return `<section class="banner ${hasUrgent ? 'urgent' : 'calm'}" aria-label="마감 임박 알림">
+            <div class="banner-left"><div class="banner-icon">${hasUrgent ? ICONS.alert : ICONS.checkCircle}</div><div style="min-width:0">
+              <div class="banner-headline-row"><h2 class="banner-title mono-num">내일 마감 ${tmList.length}건</h2>${tdList.length ? `<span class="banner-sub-stat mono-num">· 오늘 마감 ${tdList.length}건</span>` : ''}${odList.length ? `<span class="banner-sub-stat mono-num">· 기한 지남 ${odList.length}건</span>` : ''}</div>
+              <p class="banner-desc">${hasUrgent ? (summary ? `곧 마감: ${esc(summary)}` : '기한이 지난 미제출 공지를 확인해 주세요.') : '오늘·내일 급한 마감이 없습니다. 미리 여유 있게 준비해 보세요.'}</p>
+            </div></div><div>${notifHtml}</div></section>`;
+        }
+
+        function renderNoticeCard(n) {
+          const isT = state.role === 'teacher', isEd = state.role === 'leader' || isT;
+          const statuses = n.studentStatuses || {}, mySt = statuses[state.alias] || 'unsubmitted';
+          const isDone = isDoneForViewer(n), days = getDaysRemaining(n.deadline), dDay = getDDayLabel(days);
+          const urgency = isDone ? 'completed' : days <= 1 ? 'critical' : days <= 3 ? 'soon' : 'normal';
+          const isSubType = n.category === '수행평가' || n.category === '제출물';
+          const kickerRight = isT ? (n.completed ? '공지 마감됨' : dDay) : (mySt === 'confirmed' ? '최종 제출 완료' : mySt === 'pending_teacher' ? '학생 확인 중 (선생님 확인 대기)' : (n.completed ? '마감 처리됨' : dDay));
+          const kickerCls = `kicker-urgency mono-num ${!isT && mySt === 'pending_teacher' ? 'pending' : !isT && mySt === 'confirmed' ? 'confirmed' : urgency === 'completed' ? 'muted' : (urgency === 'critical' || urgency === 'soon') ? urgency : ''}`;
+
+          const steps = Array.isArray(n.steps) ? n.steps : [];
+          let stepsHtml = '';
+          if (steps.length) {
+            const doneCnt = steps.filter((s) => s.completed).length, pct = Math.round((doneCnt / steps.length) * 100);
+            const barColor = pct === 100 ? '#059669' : urgency === 'completed' ? '#94A3B8' : '#2563EB';
+            stepsHtml = `<div class="card-divider-block"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:600;color:#334155">단계별 진행</span><span class="mono-num" style="font-size:12px;font-weight:700;color:#334155">${doneCnt}/${steps.length}단계 (${pct}%)</span></div><div class="progress-track"><div class="progress-fill" style="background:${barColor};transform:scaleX(${pct / 100})"></div></div><ul class="step-list">${steps.map((st) => `<li><button type="button" class="step-btn" data-action="toggle-step" data-notice-id="${esc(n.id)}" data-step-id="${esc(st.id)}"><span class="step-left"><span class="step-box${st.completed ? ' checked' : ''}">${ICONS.check}</span><span class="step-title${st.completed ? ' checked' : ''}">${esc(st.title)}</span></span><span class="step-date mono-num">${formatShortDate(st.dueDate)}까지</span></button></li>`).join('')}</ul></div>`;
+          } else if (isEd && !n.completed) {
+            stepsHtml = `<div class="card-divider-block"><button type="button" style="min-height:44px;font-size:12.5px;font-weight:600;color:#2563EB;display:inline-flex;align-items:center;gap:6px" data-action="add-steps" data-notice-id="${esc(n.id)}">${ICONS.layers}<span>긴 과제라면 3단계로 나누기</span></button></div>`;
+          }
+
+          let descHtml = '';
+          if (n.description && n.description.trim()) {
+            const isExp = Boolean(state.expandedDesc[n.id]);
+            descHtml = `<div class="card-divider-block"><button type="button" class="collapse-btn" data-action="toggle-desc" data-notice-id="${esc(n.id)}" aria-expanded="${isExp}"><span>${isExp ? '긴 설명 접기' : '자세히 보기'}</span>${isExp ? ICONS.chevUp : ICONS.chevDown}</button>${isExp ? `<p class="desc-body">${esc(n.description)}</p>` : ''}</div>`;
+          }
+
+          let roleSec = '';
+          if (!isT) {
+            const pCol = mySt === 'confirmed' ? '#047857' : mySt === 'pending_teacher' ? '#1D4ED8' : '#334155';
+            const pTxt = mySt === 'confirmed' ? '최종 제출 완료' : mySt === 'pending_teacher' ? '학생 확인 중 (선생님 확인 대기)' : '아직 미제출';
+            roleSec = `<div class="card-divider-block"><div class="my-status-row"><span style="font-weight:600;color:#475569">내 제출 상태 (${esc(state.alias)})</span><span style="font-weight:700;color:${pCol}">${pTxt}</span></div></div>`;
+          } else {
+            const vNums = [], vSet = {};
+            for (let i = 1; i <= state.classSize; i++) { const id = `${i}번`; vNums.push(id); vSet[id] = true; }
+            const allSt = vNums.concat(Object.keys(statuses).filter((k) => !vSet[k]));
+            const conf = allSt.filter((id) => statuses[id] === 'confirmed');
+            const pend = allSt.filter((id) => statuses[id] === 'pending_teacher');
+            const unsub = allSt.filter((id) => !statuses[id] || statuses[id] === 'unsubmitted');
+            const tot = allSt.length, subTot = conf.length + pend.length;
+            const cPct = tot ? Math.round((conf.length / tot) * 100) : 0, sPct = tot ? Math.round((subTot / tot) * 100) : 0;
+            const pendBox = pend.length ? `<div class="pending-box"><div class="pending-header"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1E3A8A">${ICONS.clock}<span>학생 확인 중 (${pend.length}명)</span></span><button type="button" class="confirm-all-btn" data-action="confirm-all" data-notice-id="${esc(n.id)}">모두 확인 완료</button></div><div class="pending-chips">${pend.map((sid) => `<button type="button" class="confirm-student-btn" data-action="confirm-student" data-notice-id="${esc(n.id)}" data-student-id="${esc(sid)}"><span class="mono-num">${esc(sid)}</span><span style="color:#047857;font-weight:700">확인 완료</span></button>`).join('')}</div></div>` : '';
+            const isROpen = Boolean(state.expandedRoster[n.id]);
+            const rGrid = isROpen ? `<div style="display:flex;flex-direction:column;gap:8px;padding-bottom:6px"><p style="margin:0;font-size:11px;color:#64748B">누를 때마다 상태가 바뀝니다: 미제출 → 학생 확인 중 → 최종 제출</p><div class="roster-grid">${allSt.map((sid) => { const st = statuses[sid] || 'unsubmitted'; return `<button type="button" class="roster-btn mono-num${st === 'confirmed' ? ' confirmed' : st === 'pending_teacher' ? ' pending' : ''}" data-action="cycle-student" data-notice-id="${esc(n.id)}" data-student-id="${esc(sid)}">${esc(sid)}</button>`; }).join('')}</div></div>` : '';
+            roleSec = `<div class="teacher-box"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1E293B">${ICONS.users}<span>제출 현황</span></span><span class="mono-num" style="font-size:12px;font-weight:700;color:#334155">제출 ${subTot}명 · 미제출 ${unsub.length}명</span></div><div class="progress-track"><div class="progress-fill" style="background:#3B82F6;transform:scaleX(${sPct / 100})"></div><div class="progress-fill" style="background:#059669;transform:scaleX(${cPct / 100})"></div></div><div class="kicker-line mono-num" style="font-size:11px"><span style="color:#047857;font-weight:600">최종 제출 ${conf.length}명</span><span class="kicker-sep">·</span><span style="color:#1D4ED8;font-weight:600">학생 확인 중 ${pend.length}명</span><span class="kicker-sep">·</span><span style="color:#DC2626;font-weight:600">미제출 ${unsub.length}명</span></div>${pendBox}<div class="unsubmitted-box"><p style="margin:0 0 4px;font-size:12px;font-weight:700;color:#B91C1C">미제출 학생 목록 (${unsub.length}명)</p>${unsub.length === 0 ? '<p style="margin:0;font-size:12px;font-weight:600;color:#047857">모든 학생이 제출했습니다.</p>' : `<p class="mono-num" style="margin:0;font-size:12px;color:#334155;line-height:1.6">${esc(unsub.join(', '))}</p>`}</div><button type="button" class="collapse-btn" data-action="toggle-roster" data-notice-id="${esc(n.id)}" aria-expanded="${isROpen}"><span>${isROpen ? '번호별 전체 확인 접기' : '번호별 상태 직접 변경하기'}</span>${isROpen ? ICONS.chevUp : ICONS.chevDown}</button>${rGrid}</div>`;
+          }
+
+          const actionBtn = isT
+            ? `<button type="button" class="card-action-btn ${n.completed ? 'pending' : 'dark'}" data-action="teacher-archive" data-notice-id="${esc(n.id)}">${ICONS.checkDouble}<span>${n.completed ? '공지 마감됨 (눌러서 다시 열기)' : '이 공지 마감 처리하기'}</span></button>`
+            : `<button type="button" class="card-action-btn ${mySt === 'confirmed' ? 'confirmed' : mySt === 'pending_teacher' ? 'pending' : urgency === 'critical' ? 'critical' : urgency === 'soon' ? 'soon' : 'dark'}" data-action="student-submit" data-notice-id="${esc(n.id)}"${mySt === 'confirmed' ? ' disabled' : ''}>${ICONS.check}<span>${mySt === 'confirmed' ? '최종 제출 완료 (선생님 확인 완료)' : mySt === 'pending_teacher' ? '학생 확인 중 · 눌러서 취소' : (isSubType ? '제출 완료' : '확인했어요')}</span></button>`;
+
+          return `<article class="notice-card ${urgency}"><div>
+            <div class="card-top-meta"><div class="kicker-line"><span class="kicker-cat">${esc(n.category)}</span><span class="kicker-sep" aria-hidden="true">·</span><span class="${kickerCls}">${esc(kickerRight)}</span>${n.authorRole ? `<span class="kicker-sep" aria-hidden="true">·</span><span class="kicker-author">${esc(n.authorRole)}</span>` : ''}${n.isSample ? '<span class="kicker-sep" aria-hidden="true">·</span><span class="kicker-sample">예시 데이터</span>' : ''}</div>${isEd ? `<button type="button" class="icon-delete-btn" data-action="delete-notice" data-notice-id="${esc(n.id)}" aria-label="공지 삭제">${ICONS.trash}</button>` : ''}</div>
+            <div class="summary-stack"><div><span class="field-kicker">할 일</span><h3 class="card-title">${esc(n.title)}</h3></div><div class="summary-two-col"><div><span class="field-kicker">마감일</span><p class="card-deadline mono-num">${formatKoreanDate(n.deadline)}</p></div><div><span class="field-kicker">제출처</span><p class="card-dest">${esc(n.destination)}</p></div></div></div>
+            ${roleSec}${descHtml}${stepsHtml}</div><div class="card-action-wrap">${actionBtn}</div></article>`;
+        }
+
+        function renderQuickAddModal() {
+          if (!state.isAddOpen) return '';
+          const f = state.addForm, todayISO = getTodayISO();
+          const quickDates = [
+            { label: '오늘', value: todayISO }, { label: '내일', value: addDaysISO(1) },
+            { label: '모레', value: addDaysISO(2) }, { label: '금요일', value: getNextFridayISO() },
+            { label: '다음주', value: addDaysISO(7) }
+          ];
+          const stepsPrev = f.useSteps && f.steps.length
+            ? `<div class="steps-preview"><p style="margin:0;font-size:12px;color:#475569;font-weight:500">오늘부터 마감일까지 날짜를 3등분해 중간 마감일을 만들었습니다.</p>${f.steps.map((s, i) => `<div class="step-edit-row"><input type="text" class="step-edit-input" data-step-idx="${i}" value="${esc(s.title)}" aria-label="${i + 1}단계 이름" /><span class="mono-num" style="font-size:12px;font-weight:700;color:#475569;padding:0 4px">${formatShortDate(s.dueDate)}</span></div>`).join('')}</div>`
+            : '';
+          return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quick-add-title"><div class="sheet-panel">
+            <div class="sheet-handle"><div class="sheet-handle-bar"></div></div>
+            <div class="sheet-header"><h2 id="quick-add-title" style="margin:0;font-size:18px;font-weight:700">새 공지 빠른 등록</h2><button type="button" class="close-icon-btn" data-action="close-add" aria-label="닫기">${ICONS.x}</button></div>
+            <form id="quick-add-form" class="sheet-body">
+              ${f.error ? `<div class="alert-error" role="alert">${esc(f.error)}</div>` : ''}
+              <div><label for="add-title" class="field-label">1. 할 일</label><input id="add-title" type="text" class="text-input" value="${esc(f.title)}" placeholder="예: [수학] 모의고사 오답노트 제출" /></div>
+              <div><label for="add-deadline" class="field-label">2. 마감일</label><div class="chip-group">${quickDates.map((q) => `<button type="button" class="chip-btn${f.deadline === q.value ? ' active' : ''}" data-action="quick-date" data-value="${q.value}">${q.label}</button>`).join('')}</div><input id="add-deadline" type="date" min="${todayISO}" class="text-input mono-num" value="${esc(f.deadline)}" /></div>
+              <div><label for="add-dest" class="field-label">3. 제출처</label><input id="add-dest" type="text" class="text-input" value="${esc(f.destination)}" placeholder="예: 2학년 교무실 앞 바구니" /><div class="chip-group" style="margin-top:8px;margin-bottom:0">${DEST_PRESETS.map((p) => `<button type="button" class="chip-btn${f.destination === p ? ' blue-active' : ''}" data-action="quick-dest" data-value="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>
+              <div><span class="field-label">4. 구분</span><div class="seg-control seg-4">${CATEGORIES.map((c) => `<button type="button" class="seg-btn${f.category === c ? ' active' : ''}" data-action="pick-cat" data-value="${c}">${c}</button>`).join('')}</div></div>
+              <div style="padding-top:8px;border-top:1px solid #E2E8F0"><button type="button" class="steps-toggle-btn${f.useSteps ? ' active' : ''}" data-action="toggle-form-steps"><span style="display:inline-flex;align-items:center;gap:8px">${ICONS.layers}<span>단계 나누기 (마감일까지 3등분 자동 생성)</span></span>${f.useSteps ? ICONS.check : ''}</button>${stepsPrev}</div>
+              <div><button type="button" class="collapse-btn" style="font-size:12.5px;color:#64748B" data-action="toggle-form-desc"><span>긴 설명 추가 (선택 사항)</span>${f.showDesc ? ICONS.chevUp : ICONS.chevDown}</button>${f.showDesc ? `<textarea id="add-desc" rows="3" class="textarea-input" placeholder="분량, 준비물 등 자세한 안내가 필요할 때만 적어주세요.">${esc(f.description)}</textarea>` : ''}</div>
+              <button type="submit" class="btn-primary-blue" style="width:100%;min-height:50px;font-size:15.5px">공지 등록하기</button>
+            </form></div></div>`;
+        }
+
+        function renderModals() {
+          let html = renderQuickAddModal();
+          if (state.isAliasModalOpen) {
+            html += `<div class="modal-backdrop centered" role="dialog" aria-modal="true" aria-labelledby="alias-modal-title"><div class="dialog-panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 id="alias-modal-title" style="margin:0;font-size:16px;font-weight:700">내 번호 또는 별명 바꾸기</h2><button type="button" class="close-icon-btn" data-action="close-alias" aria-label="닫기">${ICONS.x}</button></div><form id="alias-modal-form" style="display:flex;flex-direction:column;gap:12px"><p style="margin:0;font-size:12.5px;color:#475569">이름 대신 사용할 가상 번호(예: 3번)나 별명을 입력해 주세요.</p><input id="alias-modal-input" type="text" maxlength="12" class="text-input" value="${esc(state.aliasDraft)}" placeholder="예: 3번, 파란구름" /><div class="preset-row" style="margin-top:0">${['1번','3번','7번','11번','29번'].map((p) => `<button type="button" class="preset-btn" data-action="modal-alias-preset" data-value="${p}">${p}</button>`).join('')}</div><button type="submit" class="btn-primary-dark" style="width:100%">적용하기</button></form></div></div>`;
+          }
+          if (state.showSwitchPinModal) {
+            const isT = state.switchTargetRole === 'teacher';
+            const ph = isT ? (loadTeacherPin() === DEFAULTS.TEACHER_PIN ? '비밀번호 입력 (초기: 0000)' : '선생님 비밀번호 입력') : (loadLeaderPin() === DEFAULTS.LEADER_PIN ? '비밀번호 입력 (초기: 1234)' : '학습부장 비밀번호 입력');
+            html += `<div class="modal-backdrop centered" role="dialog" aria-modal="true" aria-labelledby="switch-pin-title"><div class="dialog-panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="switch-pin-title" style="margin:0;font-size:16px;font-weight:700">입력 권한 입장</h2><button type="button" class="close-icon-btn" data-action="close-switch-pin" aria-label="닫기">${ICONS.x}</button></div><div class="seg-control seg-2" style="margin-bottom:12px"><button type="button" class="seg-btn${state.switchTargetRole === 'leader' ? ' active' : ''}" data-action="switch-target" data-role="leader">학습부장</button><button type="button" class="seg-btn${state.switchTargetRole === 'teacher' ? ' active' : ''}" data-action="switch-target" data-role="teacher">선생님</button></div><form id="switch-pin-form" style="display:flex;flex-direction:column;gap:12px"><input id="switch-pin-input" type="password" inputmode="numeric" maxlength="8" class="pin-input mono-num" placeholder="${esc(ph)}" />${state.switchPinError ? `<p class="form-error" style="margin:0" role="alert">${esc(state.switchPinError)}</p>` : ''}<button type="submit" class="btn-primary-dark" style="width:100%">확인하고 입장</button></form></div></div>`;
+          }
+          if (state.isPinChangeOpen) {
+            const isTML = state.role === 'teacher' && state.pinChangeTarget === 'leader';
+            html += `<div class="modal-backdrop centered" role="dialog" aria-modal="true" aria-labelledby="pin-change-title"><div class="dialog-panel" style="max-width:430px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h2 id="pin-change-title" style="margin:0;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:8px">${ICONS.key}<span>비밀번호 변경</span></h2><button type="button" class="close-icon-btn" data-action="close-pin-change" aria-label="닫기">${ICONS.x}</button></div>${state.role === 'teacher' ? `<div class="seg-control seg-2" style="margin-bottom:14px"><button type="button" class="seg-btn${state.pinChangeTarget === 'teacher' ? ' active' : ''}" data-action="pin-target" data-target="teacher">선생님 비번</button><button type="button" class="seg-btn${state.pinChangeTarget === 'leader' ? ' active' : ''}" data-action="pin-target" data-target="leader">학습부장 비번</button></div>` : ''}<form id="pin-change-form" style="display:flex;flex-direction:column;gap:12px">${!isTML ? '<div><label for="cur-pin" class="field-label" style="font-size:12px">현재 비밀번호</label><input id="cur-pin" type="password" inputmode="numeric" maxlength="8" class="pin-input mono-num" placeholder="현재 비밀번호 입력" /></div>' : ''}<div><label for="new-pin" class="field-label" style="font-size:12px">새 비밀번호 (숫자 4~8자리)</label><input id="new-pin" type="password" inputmode="numeric" maxlength="8" class="pin-input mono-num" placeholder="새 비밀번호 입력" /></div><div><label for="cfm-pin" class="field-label" style="font-size:12px">새 비밀번호 확인</label><input id="cfm-pin" type="password" inputmode="numeric" maxlength="8" class="pin-input mono-num" placeholder="한 번 더 입력" /></div>${state.pinChangeError ? `<p class="form-error" style="margin:0" role="alert">${esc(state.pinChangeError)}</p>` : ''}${state.pinChangeSuccess ? `<div class="alert-success">${ICONS.check}<span>${esc(state.pinChangeSuccess)}</span></div>` : ''}<button type="submit" class="btn-primary-dark" style="width:100%">비밀번호 저장</button>${isTML ? '<button type="button" class="preset-btn" style="width:100%;min-height:42px" data-action="reset-leader-pin">학습부장 비밀번호 초기값(1234)으로 되돌리기</button>' : ''}</form></div></div>`;
+          }
+          return html;
+        }
+
+        function renderMainApp() {
+          const isT = state.role === 'teacher', isEd = state.role === 'leader' || isT;
+          const filtered = getFilteredNotices();
+          const activeCnt = state.notices.filter((n) => !isDoneForViewer(n)).length;
+          const compCnt = state.notices.filter((n) => isDoneForViewer(n)).length;
+          const hasSamples = state.notices.some((n) => n.isSample);
+          const roleText = isT ? '선생님 모드 (전체 제출 현황 확인)' : state.role === 'leader' ? `학습부장 모드 · ${state.alias}` : `학생 모드 · ${state.alias}`;
+          const listHtml = filtered.length
+            ? `<section class="cards-grid" aria-label="마감 공지 목록">${filtered.map(renderNoticeCard).join('')}</section>`
+            : `<section class="empty-card"><p style="margin:0;font-size:16px;font-weight:700">${state.filterTab === 'completed' ? '아직 완료 표시한 공지가 없습니다.' : '표시할 마감 공지가 없습니다.'}</p><p style="margin:6px 0 0;font-size:13.5px;color:#64748B">${isEd ? '오른쪽 위 "공지 등록" 버튼을 눌러 선생님 전달 사항을 3번의 터치로 바로 적어보세요.' : '새 공지가 등록되면 마감일이 가까운 순서대로 이곳에 나타납니다.'}</p>${state.notices.length === 0 ? `<div style="margin-top:20px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">${isEd ? `<button type="button" class="btn-primary-blue" data-action="open-add">${ICONS.plus}<span>첫 공지 등록하기</span></button>` : ''}<button type="button" class="tool-btn" style="min-height:46px" data-action="restore-samples">${ICONS.rotate}<span>예시 공지 다시 보기</span></button></div>` : ''}</section>`;
+
+          return `<header class="app-header"><div class="header-inner"><span class="brand-title">마감지킴이</span><nav class="desktop-nav" aria-label="공지 보기 필터"><button type="button" class="nav-link${state.filterTab === 'all' ? ' active' : ''}" data-action="filter" data-tab="all">전체 공지</button><button type="button" class="nav-link${state.filterTab === 'active' ? ' active' : ''}" data-action="filter" data-tab="active">남은 공지</button><button type="button" class="nav-link${state.filterTab === 'completed' ? ' active' : ''}" data-action="filter" data-tab="completed">완료됨</button><button type="button" class="nav-link" data-action="reset-role">역할 선택</button></nav>${isEd ? `<button type="button" class="header-cta blue" data-action="open-add">${ICONS.plus}<span>공지 등록</span></button>` : `<button type="button" class="header-cta dark" data-action="open-switch-pin">${ICONS.lock}<span>선생님·학습부장 입장</span></button>`}</div></header>
+            <main class="app-main">${renderBanner()}<section class="toolbar" aria-label="공지 필터 및 상태"><div class="toolbar-top"><div class="toolbar-info"><span class="toolbar-role">${esc(roleText)}</span><span class="kicker-sep">·</span><span class="mono-num">남은 공지 ${activeCnt}건 · 완료 ${compCnt}건</span></div><div class="toolbar-actions">${!isT ? `<button type="button" class="tool-btn" data-action="open-alias">${ICONS.userCheck}<span>내 번호·별명 (${esc(state.alias)})</span></button>` : `<div class="stepper-box"><span class="stepper-label">반 인원</span><button type="button" class="stepper-btn" data-action="class-size" data-delta="-1" aria-label="반 인원 줄이기">-</button><span class="stepper-val mono-num">${state.classSize}명</span><button type="button" class="stepper-btn" data-action="class-size" data-delta="1" aria-label="반 인원 늘리기">+</button></div>`}${isEd ? `<button type="button" class="tool-btn" data-action="open-pin-change">${ICONS.key}<span>비밀번호 변경</span></button>` : ''}${isEd && hasSamples ? '<button type="button" class="tool-btn ghost" data-action="clear-samples">예시 데이터 비우기</button>' : ''}<button type="button" class="tool-btn ghost mobile-only-btn" data-action="reset-role">역할 선택</button></div></div><div class="mobile-tabs"><button type="button" class="mobile-tab-btn${state.filterTab === 'all' ? ' active' : ''}" data-action="filter" data-tab="all">전체 (${state.notices.length})</button><button type="button" class="mobile-tab-btn${state.filterTab === 'active' ? ' active' : ''}" data-action="filter" data-tab="active">남은 공지 (${activeCnt})</button><button type="button" class="mobile-tab-btn${state.filterTab === 'completed' ? ' active' : ''}" data-action="filter" data-tab="completed">완료됨 (${compCnt})</button></div></section>${listHtml}<footer class="app-footer"><span>실명·학번 없이 가상 번호·별명으로 기기 브라우저에 저장됩니다</span>${state.notices.length > 0 && !hasSamples && isEd ? '<span class="kicker-sep">·</span><button type="button" style="text-decoration:underline;color:#475569" data-action="restore-samples">예시 공지 불러오기</button>' : ''}</footer></main>${renderModals()}`;
+        }
+
+        function render(focusSelector) {
+          const root = document.getElementById('app');
+          if (!root) return;
+          root.innerHTML = state.role ? renderMainApp() : renderRoleGate();
+          if (focusSelector) { const el = document.querySelector(focusSelector); if (el) el.focus(); }
+        }
+
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const act = btn.getAttribute('data-action');
+          const nId = btn.getAttribute('data-notice-id');
+          const sId = btn.getAttribute('data-student-id');
+          const val = btn.getAttribute('data-value');
+
+          if (act === 'gate-preset') { state.alias = val || DEFAULTS.ALIAS; saveAlias(state.alias); render(); return; }
+          if (act === 'enter-student') { state.alias = (state.alias || '').trim() || DEFAULTS.ALIAS; saveAlias(state.alias); state.role = 'student'; saveRole('student'); notifyTomorrowDeadlines(false); render(); return; }
+          if (act === 'select-auth-role') { state.gatePendingRole = btn.getAttribute('data-role'); state.gatePinError = ''; render('#gate-pin-input'); return; }
+          if (act === 'reset-role') { state.role = null; state.gatePendingRole = null; state.gatePinError = ''; saveRole(null); render(); return; }
+          if (act === 'filter') { state.filterTab = btn.getAttribute('data-tab') || 'all'; render(); return; }
+          if (act === 'enable-notifications') { if ('Notification' in window) window.Notification.requestPermission().then((r) => { if (r === 'granted') notifyTomorrowDeadlines(true); render(); }).catch(() => render()); return; }
+          if (act === 'open-add') { state.isAddOpen = true; state.addForm = { title: '', deadline: addDaysISO(1), destination: '', category: '수행평가', useSteps: false, steps: [], showDesc: false, description: '', error: '' }; render('#add-title'); return; }
+          if (act === 'close-add') { state.isAddOpen = false; render(); return; }
+          if (act === 'quick-date') {
+            state.addForm.deadline = val;
+            if (state.addForm.useSteps) {
+              const prev = state.addForm.steps, next = generateThreeSteps(val);
+              if (prev.length === 3) next.forEach((ns, i) => { ns.title = prev[i].title; });
+              state.addForm.steps = next;
+            }
+            render(); return;
+          }
+          if (act === 'quick-dest') { state.addForm.destination = val || ''; state.addForm.error = ''; render(); return; }
+          if (act === 'pick-cat') { state.addForm.category = val || '수행평가'; render(); return; }
+          if (act === 'toggle-form-steps') { state.addForm.useSteps = !state.addForm.useSteps; if (state.addForm.useSteps) state.addForm.steps = generateThreeSteps(state.addForm.deadline); render(); return; }
+          if (act === 'toggle-form-desc') { state.addForm.showDesc = !state.addForm.showDesc; render(); return; }
+          if (act === 'delete-notice') { state.notices = state.notices.filter((n) => n.id !== nId); saveNotices(state.notices); render(); return; }
+          if (act === 'toggle-desc') { state.expandedDesc[nId] = !state.expandedDesc[nId]; render(); return; }
+          if (act === 'toggle-roster') { state.expandedRoster[nId] = !state.expandedRoster[nId]; render(); return; }
+          if (act === 'toggle-step') {
+            const stepId = btn.getAttribute('data-step-id');
+            state.notices = state.notices.map((n) => (n.id !== nId || !n.steps) ? n : { ...n, steps: n.steps.map((st) => st.id === stepId ? { ...st, completed: !st.completed } : st) });
+            saveNotices(state.notices); render(); return;
+          }
+          if (act === 'add-steps') {
+            state.notices = state.notices.map((n) => (n.id !== nId || (n.steps && n.steps.length)) ? n : { ...n, steps: generateThreeSteps(n.deadline) });
+            saveNotices(state.notices); render(); return;
+          }
+          if (act === 'student-submit') {
+            const alias = (state.alias || '').trim() || DEFAULTS.ALIAS;
+            state.notices = state.notices.map((n) => {
+              if (n.id !== nId) return n;
+              const map = { ...(n.studentStatuses || {}) }, cur = map[alias] || 'unsubmitted';
+              if (cur === 'confirmed') return n;
+              if (cur === 'pending_teacher') delete map[alias]; else map[alias] = 'pending_teacher';
+              return { ...n, studentStatuses: map };
+            });
+            saveNotices(state.notices); render(); return;
+          }
+          if (act === 'teacher-archive') { state.notices = state.notices.map((n) => n.id === nId ? { ...n, completed: !n.completed } : n); saveNotices(state.notices); render(); return; }
+          if (act === 'confirm-student') {
+            state.notices = state.notices.map((n) => n.id !== nId ? n : { ...n, studentStatuses: { ...(n.studentStatuses || {}), [sId]: 'confirmed' } });
+            saveNotices(state.notices); render(); return;
+          }
+          if (act === 'confirm-all') {
+            state.notices = state.notices.map((n) => {
+              if (n.id !== nId) return n;
+              const map = { ...(n.studentStatuses || {}) };
+              Object.keys(map).forEach((k) => { if (map[k] === 'pending_teacher') map[k] = 'confirmed'; });
+              return { ...n, studentStatuses: map };
+            });
+            saveNotices(state.notices); render(); return;
+          }
+          if (act === 'cycle-student') {
+            state.notices = state.notices.map((n) => {
+              if (n.id !== nId) return n;
+              const map = { ...(n.studentStatuses || {}) }, cur = map[sId] || 'unsubmitted';
+              if (cur === 'unsubmitted') map[sId] = 'pending_teacher'; else if (cur === 'pending_teacher') map[sId] = 'confirmed'; else delete map[sId];
+              return { ...n, studentStatuses: map };
+            });
+            saveNotices(state.notices); render(); return;
+          }
+          if (act === 'class-size') { state.classSize = Math.min(45, Math.max(5, state.classSize + Number(btn.getAttribute('data-delta') || 0))); safeSetItem(KEYS.CLASS_SIZE, String(state.classSize)); render(); return; }
+          if (act === 'clear-samples') { state.notices = state.notices.filter((n) => !n.isSample); saveNotices(state.notices); render(); return; }
+          if (act === 'restore-samples') { state.notices = createSampleNotices(); state.filterTab = 'all'; saveNotices(state.notices); render(); return; }
+          if (act === 'open-alias') { state.aliasDraft = state.alias; state.isAliasModalOpen = true; render('#alias-modal-input'); return; }
+          if (act === 'close-alias') { state.isAliasModalOpen = false; render(); return; }
+          if (act === 'modal-alias-preset') { state.aliasDraft = val || DEFAULTS.ALIAS; const inp = document.getElementById('alias-modal-input'); if (inp) inp.value = state.aliasDraft; return; }
+          if (act === 'open-switch-pin') { state.switchTargetRole = 'leader'; state.switchPinError = ''; state.showSwitchPinModal = true; render('#switch-pin-input'); return; }
+          if (act === 'close-switch-pin') { state.showSwitchPinModal = false; render(); return; }
+          if (act === 'switch-target') { state.switchTargetRole = btn.getAttribute('data-role') || 'leader'; state.switchPinError = ''; render('#switch-pin-input'); return; }
+          if (act === 'open-pin-change') { state.pinChangeTarget = state.role === 'teacher' ? 'teacher' : 'leader'; state.pinChangeError = ''; state.pinChangeSuccess = ''; state.isPinChangeOpen = true; render(); return; }
+          if (act === 'close-pin-change') { state.isPinChangeOpen = false; render(); return; }
+          if (act === 'pin-target') { state.pinChangeTarget = btn.getAttribute('data-target') || 'teacher'; state.pinChangeError = ''; state.pinChangeSuccess = ''; render(); return; }
+          if (act === 'reset-leader-pin') { safeSetItem(KEYS.LEADER_PIN, DEFAULTS.LEADER_PIN); state.pinChangeError = ''; state.pinChangeSuccess = `학습부장 비밀번호를 초기값(${DEFAULTS.LEADER_PIN})으로 되돌렸습니다.`; render(); }
+        });
+
+        document.addEventListener('input', (e) => {
+          const t = e.target;
+          if (!t) return;
+          if (t.id === 'gate-alias-input') {
+            state.alias = t.value;
+            if (t.value.trim()) saveAlias(t.value.trim());
+            const cta = document.querySelector('[data-action="enter-student"] .role-cta span');
+            if (cta) cta.textContent = `${t.value.trim() || DEFAULTS.ALIAS}으로 들어가기`;
+          } else if (t.id === 'add-title') state.addForm.title = t.value;
+          else if (t.id === 'add-deadline') {
+            state.addForm.deadline = t.value;
+            if (state.addForm.useSteps) {
+              const prev = state.addForm.steps, next = generateThreeSteps(t.value);
+              if (prev.length === 3) next.forEach((ns, i) => { ns.title = prev[i].title; });
+              state.addForm.steps = next; render();
+            }
+          } else if (t.id === 'add-dest') state.addForm.destination = t.value;
+          else if (t.id === 'add-desc') state.addForm.description = t.value;
+          else if (t.id === 'alias-modal-input') state.aliasDraft = t.value;
+          else if (t.hasAttribute('data-step-idx')) {
+            const idx = Number(t.getAttribute('data-step-idx'));
+            if (state.addForm.steps[idx]) state.addForm.steps[idx].title = t.value;
+          }
+        });
+
+        document.addEventListener('submit', (e) => {
+          const form = e.target;
+          if (!form) return;
+          if (form.id === 'gate-pin-form') {
+            e.preventDefault();
+            const inp = document.getElementById('gate-pin-input'), entered = inp ? inp.value.trim() : '';
+            const expected = state.gatePendingRole === 'teacher' ? loadTeacherPin() : loadLeaderPin();
+            if (entered === expected) {
+              state.alias = (state.alias || '').trim() || DEFAULTS.ALIAS; saveAlias(state.alias);
+              state.role = state.gatePendingRole; saveRole(state.role);
+              state.gatePendingRole = null; state.gatePinError = '';
+              notifyTomorrowDeadlines(false); render();
+            } else { state.gatePinError = '비밀번호가 맞지 않습니다. 다시 확인해 주세요.'; render('#gate-pin-input'); }
+          } else if (form.id === 'quick-add-form') {
+            e.preventDefault();
+            const title = state.addForm.title.trim(), deadline = state.addForm.deadline, destination = state.addForm.destination.trim();
+            if (!title) { state.addForm.error = '할 일을 입력해 주세요.'; render('#add-title'); return; }
+            if (!deadline) { state.addForm.error = '마감일을 선택해 주세요.'; render('#add-deadline'); return; }
+            if (!destination) { state.addForm.error = '제출처를 입력하거나 아래에서 선택해 주세요.'; render('#add-dest'); return; }
+            state.notices.unshift({
+              id: `notice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              title, deadline, destination, category: state.addForm.category,
+              description: state.addForm.description.trim() || undefined,
+              steps: state.addForm.useSteps ? state.addForm.steps : undefined,
+              completed: false, isSample: false,
+              authorRole: state.role === 'teacher' ? '선생님' : '학습부장',
+              studentStatuses: {}, createdAt: getTodayISO()
+            });
+            saveNotices(state.notices); state.filterTab = 'all'; state.isAddOpen = false; render();
+          } else if (form.id === 'alias-modal-form') {
+            e.preventDefault();
+            const cleaned = state.aliasDraft.trim() || DEFAULTS.ALIAS;
+            state.alias = cleaned; saveAlias(cleaned); state.isAliasModalOpen = false; render();
+          } else if (form.id === 'switch-pin-form') {
+            e.preventDefault();
+            const inp = document.getElementById('switch-pin-input'), entered = inp ? inp.value.trim() : '';
+            const expected = state.switchTargetRole === 'teacher' ? loadTeacherPin() : loadLeaderPin();
+            if (entered === expected) {
+              state.role = state.switchTargetRole; saveRole(state.role);
+              state.showSwitchPinModal = false; state.switchPinError = ''; render();
+            } else { state.switchPinError = '비밀번호가 맞지 않습니다. 다시 확인해 주세요.'; render('#switch-pin-input'); }
+          } else if (form.id === 'pin-change-form') {
+            e.preventDefault();
+            state.pinChangeError = ''; state.pinChangeSuccess = '';
+            const isTML = state.role === 'teacher' && state.pinChangeTarget === 'leader';
+            if (!isTML) {
+              const curEl = document.getElementById('cur-pin'), curVal = curEl ? curEl.value.trim() : '';
+              const expected = state.pinChangeTarget === 'teacher' ? loadTeacherPin() : loadLeaderPin();
+              if (curVal !== expected) { state.pinChangeError = '현재 비밀번호가 맞지 않습니다.'; render('#cur-pin'); return; }
+            }
+            const newEl = document.getElementById('new-pin'), cfmEl = document.getElementById('cfm-pin');
+            const newVal = newEl ? newEl.value.trim() : '', cfmVal = cfmEl ? cfmEl.value.trim() : '';
+            if (!/^\d{4,8}$/.test(newVal)) { state.pinChangeError = '새 비밀번호는 4~8자리 숫자로 입력해 주세요.'; render('#new-pin'); return; }
+            if (newVal !== cfmVal) { state.pinChangeError = '새 비밀번호와 확인 입력이 서로 다릅니다.'; render('#cfm-pin'); return; }
+            if (state.pinChangeTarget === 'teacher') { safeSetItem(KEYS.TEACHER_PIN, newVal); state.pinChangeSuccess = '선생님 비밀번호가 변경되었습니다.'; }
+            else { safeSetItem(KEYS.LEADER_PIN, newVal); state.pinChangeSuccess = '학습부장 비밀번호가 변경되었습니다.'; }
+            render();
+          }
+        });
+
+        render();
+        if (state.role && getNotificationStatus() === 'granted') notifyTomorrowDeadlines(false);
+      })();
+    </script>
+  </body>
+</html>

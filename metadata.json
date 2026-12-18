@@ -1,0 +1,6 @@
+{
+  "name": "마감지킴이",
+  "description": "고등학교 반 친구들이 학교 공지와 마감일을 놓치지 않도록 돕는 공지·마감 알리미",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
